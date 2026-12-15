@@ -1,0 +1,13 @@
+{
+  "name": "jeju-tangerine",
+  "version": "0.1.0",
+  "description": "제주 귤따기 - 바구니로 귤 받기 + 랭킹",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

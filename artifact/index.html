@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>제주 귤따기</title>
+<meta name="claude:search" content="떨어지는 귤과 한라봉을 바구니로 받아 60초 동안 점수를 겨루는 캐주얼 아케이드 게임입니다. 새를 클릭해 쫓아내고 도둑을 연속 클릭으로 막아야 하며, 마우스나 손가락, 방향키로 바구니를 움직입니다. 파스텔 톤 제주 분위기이고 랭킹 TOP 10이 있습니다. 과일 받기, 귤 따기, 캐치 게임이라고도 부를 수 있습니다.">
+<style>
+  :root { --sea:#4fc3c8; --deep:#2a8f95; --orange:#ff9f43; --cream:#fff8ec; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,#bfeef0 0%,#fff8ec 100%); font-family:"Malgun Gothic",system-ui,sans-serif; color:#333; }
+  .card { width:min(480px,96vw); background:#fff; border-radius:24px; padding:20px; box-shadow:0 10px 30px rgba(0,0,0,.12); text-align:center; }
+  .screen { display:none; } .screen.on { display:block; }
+  .mascot { font-size:60px; line-height:1; }
+  h1 { margin:8px 0 4px; color:var(--deep); }
+  p.sub { margin:0 0 16px; color:#777; }
+  input { width:100%; padding:13px; border-radius:14px; border:2px solid #cfeff1; font-size:18px; text-align:center; outline:none; }
+  input:focus { border-color:var(--sea); }
+  button { cursor:pointer; border:0; font-family:inherit; }
+  .main-btn { width:100%; margin-top:12px; padding:14px; border-radius:14px; background:var(--orange); color:#fff; font-size:18px; font-weight:bold; }
+  .howto { margin:16px 0 0; text-align:left; }
+  .howto h2 { margin:0 0 8px; font-size:17px; color:var(--deep); }
+  .items { display:grid; gap:8px; }
+  .item { display:flex; align-items:center; gap:12px; background:var(--cream); border-radius:14px; padding:10px 12px; }
+  .item .ic { width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; font-size:30px; background:#fff; border-radius:12px; }
+  .item .tx { flex:1; font-size:16px; line-height:1.35; }
+  .item .tx b { display:block; font-size:17px; }
+  .item .tx small { color:#6b6b6b; font-size:14px; }
+  .item .pt { font-size:22px; font-weight:bold; min-width:62px; text-align:right; }
+  .pt.up { color:#2e9d57; } .pt.down { color:#d64545; } .pt.gold { color:#e08a00; }
+  .item.gold { background:#fff3c8; border:2px solid #ffc83d; }
+  .howto ul { margin:10px 0 0; padding:0; list-style:none; font-size:15px; line-height:1.8; color:#444; }
+  .howto li::before { content:"•"; color:var(--orange); font-weight:bold; margin-right:8px; }
+  .bar { display:flex; justify-content:space-between; font-weight:bold; margin-bottom:8px; }
+  .pill { background:var(--cream); border-radius:12px; padding:5px 12px; }
+  canvas { width:100%; border-radius:16px; background:#dff6f7; touch-action:none; display:block; }
+  .big { font-size:34px; font-weight:bold; margin:8px 0; color:var(--orange); }
+  ol { text-align:left; margin:10px 0 0; padding:0 0 0 26px; font-size:16px; line-height:1.8; }
+  ol li.me { font-weight:bold; color:var(--deep); }
+  ol li span { float:right; }
+</style>
+</head>
+<body>
+<claude-header></claude-header>
+<div class="card">
+
+  <section id="s-start" class="screen on">
+    <div class="mascot">🍊🧺</div>
+    <h1>제주 귤따기</h1>
+    <p class="sub">떨어지는 귤을 바구니로 받아 보세요!</p>
+    <input id="name" maxlength="10" placeholder="닉네임을 입력하세요">
+    <button class="main-btn" id="btn-start">게임 시작</button>
+    <div class="howto">
+      <h2>게임 방법</h2>
+      <div class="items">
+        <div class="item"><div class="ic">🍊</div><div class="tx"><b>귤</b><small>가장 많이 떨어져요</small></div><div class="pt up">+10</div></div>
+        <div class="item gold"><div class="ic"><canvas id="hanra-ic" width="44" height="44" style="width:44px;height:44px;background:none;border-radius:0"></canvas></div><div class="tx"><b>한라봉 ⭐ 특별!</b><small>떨어질 때 ▼ 알림이 떠요</small></div><div class="pt gold">+50</div></div>
+        <div class="item"><div class="ic">🪨</div><div class="tx"><b>돌멩이</b><small>피하세요!</small></div><div class="pt down">-20</div></div>
+      </div>
+      <h2 style="margin-top:16px">방해꾼</h2>
+      <div class="items">
+        <div class="item"><div class="ic">🐦</div><div class="tx"><b>새</b><small>떨어지는 귤을 낚아채요. <b style="display:inline;color:#d64545">새를 클릭하면 쫓아내요!</b></small></div><div class="pt up">+10</div></div>
+        <div class="item"><div class="ic">🦹</div><div class="tx"><b>도둑</b><small>가끔 찾아와요. <b style="display:inline;color:#d64545">연속으로 클릭해서 쫓아내세요!</b> 못 쫓으면 훔쳐 가요</small></div><div class="pt down">-50</div></div>
+      </div>
+      <ul>
+        <li>제한 시간은 <b>60초</b>예요</li>
+        <li>마우스, 손가락, 또는 키보드 <b>← →</b> 로 바구니를 움직여요</li>
+        <li>새가 귤을 가져가도 <b>새를 클릭하면 쫓아내고</b> 귤을 되찾아요</li>
+        <li>시간이 갈수록 점점 빨라져요</li>
+        <li>도둑이 오면 <b>도둑을 3초 안에 6번 연속 클릭</b>하세요 (쫓아내면 +20). 클릭하면서 바구니도 계속 움직일 수 있어요</li>
+        <li>바구니가 가득 차면(12개) <b>저절로 🛒 수레에 옮겨져요</b> (옮기는 동안 잠깐 못 받아요)</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="s-game" class="screen">
+    <div class="bar">
+      <span class="pill">점수 <b id="score">0</b></span>
+      <span class="pill">⏱ <b id="time">60</b></span>
+    </div>
+    <canvas id="cv" width="420" height="560"></canvas>
+  </section>
+
+  <section id="s-end" class="screen">
+    <div class="mascot">🏆</div>
+    <div class="big"><span id="final">0</span>점</div>
+    <p class="sub" id="end-msg"></p>
+    <h3 style="margin:6px 0 0;color:var(--deep)">🏅 랭킹 TOP 10</h3>
+    <ol id="rank"></ol>
+    <button class="main-btn" id="btn-again">다시 하기</button>
+  </section>
+
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+const GAME_SEC = 60;
+
+let myName = "익명", rankData = [];
+let basket, items, score, left, running, lastT, spawnT, keys = {};
+let pops = [], bannerT = 0;
+const CAP = 12, THIEF_FINE = 50;
+let load = 0, bird = null, birdWait = 0, thief = null, msg = null;
+let transfer = null, cartCount = 0, thiefWait = 0;
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("on"));
+  $(id).classList.add("on");
+}
+
+function renderRank() {
+  rankData = dbRank && dbRank.length ? dbRank : localRank;
+  const ol = $("rank");
+  ol.innerHTML = "";
+  if (!rankData.length) { ol.innerHTML = "<li>아직 기록이 없어요</li>"; return; }
+  rankData.forEach((r) => {
+    const li = document.createElement("li");
+    if (r.name === myName) li.className = "me";
+    li.textContent = r.name;
+    const sp = document.createElement("span");
+    sp.textContent = r.score + "점";
+    li.appendChild(sp);
+    ol.appendChild(li);
+  });
+}
+// ---- 랭킹: 아티팩트 저장소(db)가 있으면 모두의 랭킹, 없으면 이 화면 안에서만 ----
+const localRank = [];
+let dbRank = null, db = null, myId = null;
+
+async function initRanking() {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    db = await window.claude.use("db");
+    const user = await window.claude.use("user");
+    myId = user ? await user.id() : null;
+    if (!db) return;
+    db.collection("scores").orderBy("score", "desc").limit(10).onSnapshot((snap) => {
+      dbRank = snap.docs.map((d) => d.data());
+      renderRank();
+    }, () => {});
+  } catch (e) { db = null; }
+}
+
+async function saveScore(name, score) {
+  localRank.push({ name, score });
+  localRank.sort((a, b) => b.score - a.score);
+  localRank.length = Math.min(localRank.length, 10);
+  if (db && myId) {
+    try {
+      const ref = db.doc("scores/" + myId);
+      const snap = await ref.get();
+      const best = snap.exists ? snap.data().score : -1;
+      if (score > best) await ref.set({ name, score, at: Date.now() });
+    } catch (e) {}
+  }
+}
+initRanking();
+
+try { $("name").value = localStorage.getItem("jg-name") || ""; } catch (e) {}
+$("btn-start").onclick = () => {
+  myName = $("name").value.trim() || "익명";
+  try { localStorage.setItem("jg-name", myName); } catch (e) {}
+  startGame();
+};
+$("btn-again").onclick = () => show("s-start");
+
+// ---- 게임 ----
+(function () { const c = $("hanra-ic").getContext("2d"); drawHanra(c, 22, 27, 13, false); })();
+const TYPES = [
+  { emoji: "🍊", pts: 10, w: 70, r: 18 },
+  { emoji: "", pts: 50, w: 10, r: 24, special: true }, // 한라봉
+  { emoji: "🪨", pts: -20, w: 18, r: 18 },
+];
+
+function startGame() {
+  basket = { x: W / 2, w: 90, h: 34 };
+  items = []; pops = []; bannerT = 0; load = 0; bird = null; birdWait = 5; thief = null; msg = null; transfer = null; cartCount = 0; thiefWait = 12; score = 0; left = GAME_SEC; spawnT = 0; running = true; lastT = performance.now();
+  $("score").textContent = 0; $("time").textContent = GAME_SEC;
+  show("s-game");
+  requestAnimationFrame(loop);
+}
+
+function spawn(elapsed) {
+  let roll = Math.random() * 100, t = TYPES[0];
+  for (const ty of TYPES) { if ((roll -= ty.w) < 0) { t = ty; break; } }
+  const speed = 140 + elapsed * 3 + Math.random() * 60; // 시간이 갈수록 빨라짐
+  items.push({ ...t, x: 28 + Math.random() * (W - 56), y: -30, vy: t.special ? speed * 0.85 : speed });
+  if (t.special) bannerT = 1.6; // 한라봉 알림
+}
+
+function scareBird() {
+  bird.scared = true;
+  if (bird.carry) { // 들고 있던 귤을 떨어뜨림
+    items.push({ ...bird.carry, done: false, x: bird.x, y: bird.y + 20, vy: 150 });
+    bird.carry = null;
+  }
+  score += 10;
+  $("score").textContent = score;
+  pops.push({ x: bird.x, y: bird.y + 40, t: 1, text: "+10", color: "#2e9d57", big: false });
+  say("🐦 새를 쫓아냈어요! +10", "#dff6e6", "#1f7a40");
+}
+
+function say(text, bg, fg, dur = 2) { msg = { text, bg, fg, t: dur }; }
+
+const NEED_HITS = 6, FIGHT_SEC = 3;
+
+function callThief() {
+  thief = { phase: "in", x: W + 30, fromX: W + 30, tx: Math.max(30, Math.min(W - 30, basket.x + 60)), t: 0, hits: 0, shake: 0 };
+  say("🦹 도둑이다! 도둑을 연속으로 클릭하세요!", "#ffe9a8", "#8a4b00", 3.6);
+}
+
+function thiefSteals() {
+  const lost = Math.min(score, THIEF_FINE);
+  score -= lost;
+  $("score").textContent = score;
+  load = 0;
+  thief.phase = "out"; thief.t = 0; thief.loot = true;
+  pops.push({ x: thief.tx, y: H - 90, t: 1.4, text: "-" + lost, color: "#d64545", big: true });
+  say("🦹 도둑이 귤을 훔쳐 갔어요!", "#ffd9d9", "#a02020");
+}
+
+function thiefRepelled() {
+  score += 20;
+  $("score").textContent = score;
+  thief.phase = "out"; thief.t = 0; thief.loot = false;
+  pops.push({ x: thief.tx, y: H - 90, t: 1.4, text: "+20", color: "#2e9d57", big: true });
+  say("🦹 도둑을 쫓아냈어요! +20", "#dff6e6", "#1f7a40");
+}
+
+function loop(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  left -= dt;
+  const elapsed = GAME_SEC - left;
+
+  // 키보드 이동
+  if (keys.ArrowLeft) basket.x -= 380 * dt;
+  if (keys.ArrowRight) basket.x += 380 * dt;
+  basket.x = Math.max(basket.w / 2, Math.min(W - basket.w / 2, basket.x));
+
+  // 생성
+  spawnT -= dt;
+  if (spawnT <= 0) { spawn(elapsed); spawnT = Math.max(0.28, 0.75 - elapsed * 0.008); }
+
+  // 이동/충돌
+  const by = H - 50;
+  for (const it of items) {
+    it.y += it.vy * dt;
+    if (!it.done && !transfer && it.y + it.r > by && it.y < by + basket.h && Math.abs(it.x - basket.x) < basket.w / 2 + it.r * 0.5) {
+      it.done = true;
+      score = Math.max(0, score + it.pts);
+      $("score").textContent = score;
+      pops.push({ x: it.x, y: by - 10, t: 0.9, text: (it.pts > 0 ? "+" : "") + it.pts, color: it.special ? "#e08a00" : it.pts > 0 ? "#2e9d57" : "#d64545", big: !!it.special });
+      if (it.pts > 0) {
+        load++;
+        if (load >= CAP) { transfer = { t: 0 }; say("🛒 가득 차서 수레로 옮겨요!", "#dff6e6", "#1f7a40"); }
+      }
+    }
+  }
+  items = items.filter((it) => !it.done && it.y < H + 30);
+
+  // 가득 차면 저절로 수레로 옮김 (옮기는 동안 잠깐 귤을 받을 수 없음)
+  if (transfer) {
+    transfer.t += dt;
+    if (transfer.t >= 0.8) { transfer = null; load = 0; cartCount++; }
+  }
+
+  // 도둑: 가끔 찾아옴
+  thiefWait -= dt;
+  if (thiefWait <= 0 && !thief && !transfer) {
+    callThief();
+    thiefWait = 14 + Math.random() * 8;
+  }
+
+  // 새: 일정 시간마다 가로질러 날며 귤을 낚아챔
+  birdWait -= dt;
+  if (!bird && birdWait <= 0) {
+    const fromLeft = Math.random() < 0.5;
+    bird = { x: fromLeft ? -30 : W + 30, y: 90 + Math.random() * 150, dir: fromLeft ? 1 : -1, carry: null };
+    say("🐦 새가 날아와요! 클릭해서 쫓아내세요", "#ffe9a8", "#8a4b00", 2.6);
+  }
+  if (bird) {
+    if (bird.scared) { bird.x += bird.dir * 420 * dt; bird.y -= 300 * dt; }
+    else { bird.x += bird.dir * 190 * dt; bird.y += Math.sin(now / 160) * 0.6; }
+    if (!bird.carry && !bird.scared) {
+      for (const it of items) {
+        if (!it.done && it.pts > 0 && Math.abs(it.x - bird.x) < 30 && Math.abs(it.y - bird.y) < 34) {
+          it.done = true; bird.carry = it;
+          say("🐦 새가 귤을 가져갔어요!", "#ffd9d9", "#a02020");
+          break;
+        }
+      }
+      items = items.filter((it) => !it.done);
+    }
+    if (bird.x < -50 || bird.x > W + 50 || bird.y < -50) { bird = null; birdWait = 7 + Math.random() * 6; }
+  }
+
+  // 도둑: 달려옴 -> 연속 클릭 대결 -> 도망
+  if (thief) {
+    thief.t += dt;
+    thief.shake = Math.max(0, thief.shake - dt);
+    if (thief.phase === "in") {
+      thief.x = thief.fromX + (thief.tx - thief.fromX) * Math.min(1, thief.t / 0.6);
+      if (thief.t >= 0.6) { thief.phase = "fight"; thief.t = 0; }
+    } else if (thief.phase === "fight") {
+      // 바구니 옆을 따라다님: 바구니를 움직여도 같은 곳을 클릭하면 도둑이 맞음
+      const side = basket.x > W - 90 ? -60 : 60;
+      const target = Math.max(30, Math.min(W - 30, basket.x + side));
+      thief.x += (target - thief.x) * Math.min(1, 10 * dt);
+      thief.tx = thief.x;
+      if (thief.t >= FIGHT_SEC) thiefSteals();
+    } else {
+      thief.x = thief.tx + (W + 50 - thief.tx) * Math.min(1, thief.t / 0.9);
+      if (thief.t >= 0.9) thief = null;
+    }
+  }
+  if (msg) { msg.t -= dt; if (msg.t <= 0) msg = null; }
+
+  bannerT = Math.max(0, bannerT - dt);
+  for (const p of pops) { p.t -= dt; p.y -= 50 * dt; }
+  pops = pops.filter((p) => p.t > 0);
+  draw(now);
+  $("time").textContent = Math.max(0, Math.ceil(left));
+  if (left <= 0) return endGame();
+  requestAnimationFrame(loop);
+}
+
+// 한라봉 그리기 (귤과 구별되는 황금빛 + 꼭지)
+function drawHanra(c, x, y, r, glow) {
+  c.save();
+  if (glow) { c.shadowColor = "#ffd23f"; c.shadowBlur = 22; }
+  c.fillStyle = "#ffb627";
+  c.beginPath(); c.arc(x, y + r * 0.12, r, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x, y - r * 0.78, r * 0.42, 0, Math.PI * 2); c.fill(); // 위 볼록한 꼭지
+  c.shadowBlur = 0;
+  c.fillStyle = "rgba(255,255,255,.45)";
+  c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.15, r * 0.22, r * 0.34, -0.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#5aa84a";
+  c.beginPath(); c.ellipse(x + r * 0.28, y - r * 1.12, r * 0.34, r * 0.14, -0.4, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+function draw(now = 0) {
+  ctx.clearRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#d6f4f6"); g.addColorStop(1, "#fff4de");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#8fd9a3"; ctx.fillRect(0, H - 22, W, 22);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+  for (const it of items) {
+    if (it.special) {
+      // 화면 위에 있을 때: 떨어질 자리를 알리는 ▼ 표시
+      const blink = 0.6 + 0.4 * Math.sin(now / 90);
+      if (it.y < 70) {
+        ctx.fillStyle = `rgba(224,138,0,${blink})`;
+        ctx.font = "bold 30px sans-serif";
+        ctx.fillText("▼", it.x, 24);
+      }
+      // 떨어지는 동안 반짝이는 노란 띠
+      ctx.fillStyle = "rgba(255,210,63,.18)";
+      ctx.fillRect(it.x - 22, 0, 44, it.y);
+      drawHanra(ctx, it.x, it.y, it.r, true);
+    } else {
+      ctx.font = `${it.r * 2}px serif`;
+      ctx.fillText(it.emoji, it.x, it.y);
+    }
+  }
+  // 수레 (왼쪽 끝)
+  ctx.font = "34px serif";
+  ctx.fillText("🛒", 24, H - 34);
+  ctx.font = "bold 12px 'Malgun Gothic', sans-serif";
+  ctx.fillStyle = "#2a8f95";
+  ctx.fillText("수레 " + cartCount, 24, H - 8);
+  if (transfer) {
+    const k = Math.min(1, transfer.t / 0.8);
+    ctx.font = "22px serif";
+    for (let i = 0; i < 4; i++) {
+      const kk = Math.max(0, Math.min(1, k * 1.3 - i * 0.1));
+      const x = basket.x + (24 - basket.x) * kk;
+      const y = (H - 60) + (H - 50 - (H - 60)) * kk - Math.sin(kk * Math.PI) * 50;
+      ctx.fillText("🍊", x, y);
+    }
+  }
+
+  ctx.font = "56px serif";
+  ctx.fillText("🧺", basket.x, H - 40);
+
+  // 바구니 가득참 게이지
+  const full = transfer ? 1 : load / CAP, warn = !transfer && load >= CAP - 3;
+  ctx.fillStyle = "rgba(0,0,0,.12)";
+  ctx.beginPath(); ctx.roundRect(basket.x - 34, H - 76, 68, 9, 4); ctx.fill();
+  ctx.fillStyle = warn ? (Math.sin(now / 90) > 0 ? "#d64545" : "#ff8a8a") : "#58c47a";
+  ctx.beginPath(); ctx.roundRect(basket.x - 34, H - 76, Math.max(0, 68 * full), 9, 4); ctx.fill();
+  ctx.fillStyle = warn ? "#d64545" : "#4a4a4a";
+  ctx.font = "bold 12px 'Malgun Gothic', sans-serif";
+  ctx.fillText(load + "/" + CAP, basket.x, H - 84);
+
+  // 새
+  if (bird) {
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.scale(bird.dir > 0 ? -1 : 1, 1);
+    ctx.font = "40px serif";
+    ctx.fillText("🐦", 0, 0);
+    ctx.restore();
+    if (bird.carry) {
+      if (bird.carry.special) drawHanra(ctx, bird.x, bird.y + 34, 12, false);
+      else { ctx.font = "24px serif"; ctx.fillText(bird.carry.emoji, bird.x, bird.y + 32); }
+    }
+  }
+
+  // 도둑
+  if (thief) {
+    const sx = thief.phase === "fight" && thief.shake > 0 ? (Math.random() - 0.5) * 10 : 0;
+    ctx.save();
+    ctx.translate(thief.x + sx, H - 40);
+    ctx.scale(thief.phase === "out" ? -1 : 1, 1);
+    ctx.font = "52px serif";
+    ctx.fillText("🦹", 0, 0);
+    ctx.restore();
+    if (thief.phase === "out" && thief.loot) { ctx.font = "26px serif"; ctx.fillText("🍊", thief.x, H - 78); }
+    if (thief.phase === "fight") {
+      // 클릭 진행도 + 남은 시간
+      ctx.fillStyle = "rgba(0,0,0,.15)";
+      ctx.beginPath(); ctx.roundRect(thief.x - 44, H - 118, 88, 12, 6); ctx.fill();
+      ctx.fillStyle = "#58c47a";
+      ctx.beginPath(); ctx.roundRect(thief.x - 44, H - 118, Math.max(0, 88 * thief.hits / NEED_HITS), 12, 6); ctx.fill();
+      ctx.fillStyle = "#d64545";
+      ctx.fillRect(thief.x - 44, H - 102, 88 * (1 - thief.t / FIGHT_SEC), 4);
+      ctx.fillStyle = "#a02020";
+      ctx.font = "bold 18px 'Malgun Gothic', sans-serif";
+      ctx.fillText("👆 연속 클릭! " + thief.hits + "/" + NEED_HITS, thief.x, H - 132);
+    }
+  }
+
+  if (msg) {
+    ctx.globalAlpha = Math.min(1, msg.t * 2);
+    ctx.font = "bold 16px 'Malgun Gothic', sans-serif";
+    const mw = Math.min(W - 16, Math.max(300, ctx.measureText(msg.text).width + 36));
+    ctx.fillStyle = msg.bg;
+    ctx.beginPath(); ctx.roundRect(W / 2 - mw / 2, 100, mw, 36, 18); ctx.fill();
+    ctx.fillStyle = msg.fg;
+    ctx.fillText(msg.text, W / 2, 119);
+    ctx.globalAlpha = 1;
+  }
+
+  if (bannerT > 0) {
+    ctx.globalAlpha = Math.min(1, bannerT * 2);
+    ctx.fillStyle = "#ffe08a";
+    ctx.beginPath(); ctx.roundRect(W / 2 - 150, 48, 300, 44, 22); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#e08a00"; ctx.stroke();
+    ctx.fillStyle = "#8a4b00";
+    ctx.font = "bold 20px 'Malgun Gothic', sans-serif";
+    ctx.fillText("⭐ 한라봉이 떨어져요! +50", W / 2, 71);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function endGame() {
+  running = false;
+  saveScore(myName, score);
+  $("final").textContent = score;
+  $("end-msg").textContent = score >= 400 ? "귤 농장 사장님이시네요! 🍊" : score >= 200 ? "솜씨가 좋아요!" : "다시 도전해 보세요!";
+  renderRank();
+  show("s-end");
+}
+
+// ---- 입력 ----
+function moveTo(clientX) {
+  const r = cv.getBoundingClientRect();
+  basket.x = Math.max(basket.w / 2, Math.min(W - basket.w / 2, ((clientX - r.left) / r.width) * W));
+}
+cv.addEventListener("pointermove", (e) => running && moveTo(e.clientX));
+cv.addEventListener("pointerdown", (e) => {
+  if (!running) return;
+  if (thief && thief.phase === "fight") {
+    const r = cv.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * H;
+    if (Math.abs(px - thief.x) < 90 && py > H - 170) {
+      thief.hits++; thief.shake = 0.12;
+      pops.push({ x: thief.x + (Math.random() - 0.5) * 50, y: H - 70, t: 0.5, text: "👊", color: "#a02020", big: false });
+      if (thief.hits >= NEED_HITS) thiefRepelled();
+    }
+  }
+  if (bird && !bird.scared) {
+    const r = cv.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * H;
+    if (Math.abs(px - bird.x) < 65 && Math.abs(py - bird.y) < 65) { scareBird(); return; }
+  }
+  moveTo(e.clientX);
+});
+addEventListener("keydown", (e) => { if (e.key.startsWith("Arrow")) { keys[e.key] = true; if (running) e.preventDefault(); } });
+addEventListener("keyup", (e) => { keys[e.key] = false; });
+</script>
+</body>
+</html>
